@@ -1,1 +1,1 @@
-Welcome to the CAT4U_WEB wiki!
+홈은 집이라는 뜻입니다
