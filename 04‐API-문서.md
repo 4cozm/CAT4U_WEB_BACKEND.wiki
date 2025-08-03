@@ -37,7 +37,7 @@
 - 404: 아티팩트 없음
 - 500: 다운로드/압축 해제 오류
 
-## GitHub Actions 사용 예시
+### GitHub Actions 사용 예시
 - name: Trigger Backend Artifact Update
   run: |
       curl -X POST http://${{ secrets.BACKEND_IP }}:3000/github/downloadLatestArtifact \
