@@ -7,24 +7,27 @@
 4. esi-characters.read_corporation_roles.v1 코퍼레이션 직책 확인
 
 
-
 # 프론트엔드 아티팩트 최신화 API
 
 ## 개요
 프론트엔드가 새로 빌드되면 GitHub Actions에서 백엔드 서버에 요청을 보내  
 최신 아티팩트를 다운로드하고 `/public/frontend`에 배포합니다.
 
-## 요청
+<details>
+<summary>요청 정보</summary>
 
-- URL: POST /github/downloadLatestArtifact
-- 예시:
-  http://<BACKEND_IP>:3000/github/downloadLatestArtifact
-- Headers:
-  - x-api-key: GitHub Secrets에 저장한 ARTIFACT_API_KEY
-  - Content-Type: application/json
-- Body: 없음
+- URL: POST /github/downloadLatestArtifact  
+- 예시:  
+  http://<BACKEND_IP>:3000/github/downloadLatestArtifact  
+- Headers:  
+  - x-api-key: GitHub Secrets에 저장한 ARTIFACT_API_KEY  
+  - Content-Type: application/json  
+- Body: 없음  
 
-## 응답
+</details>
+
+<details>
+<summary>응답</summary>
 
 ### 성공
 {
@@ -33,13 +36,19 @@
 }
 
 ### 실패
-- 403: 인증 실패
-- 404: 아티팩트 없음
-- 500: 다운로드/압축 해제 오류
+- 403: 인증 실패  
+- 404: 아티팩트 없음  
+- 500: 다운로드/압축 해제 오류  
 
-### GitHub Actions 사용 예시
-- name: Trigger Backend Artifact Update
-  run: |
-      curl -X POST http://${{ secrets.BACKEND_IP }}:3000/github/downloadLatestArtifact \
-           -H "x-api-key: ${{ secrets.ARTIFACT_API_KEY }}" \
-           -H "Content-Type: application/json"
+</details>
+
+<details>
+<summary>GitHub Actions 사용 예시</summary>
+
+- name: Trigger Backend Artifact Update  
+  run: |  
+      curl -X POST http://${{ secrets.BACKEND_IP }}:3000/github/downloadLatestArtifact \  
+           -H "x-api-key: ${{ secrets.ARTIFACT_API_KEY }}" \  
+           -H "Content-Type: application/json"  
+
+</details>
