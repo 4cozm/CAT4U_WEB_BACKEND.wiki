@@ -90,23 +90,3 @@ Cookie: access_token=<JWT>   # 브라우저는 httpOnly 쿠키이므로 JS에서
 ```bash
 curl -i   -H "Cookie: access_token=<JWT>"   https://api.cat4u.store/auth/me
 ```
-
----
-
-## 환경 변수
-```text
-ESI_CLIENT_ID
-ESI_CALLBACK_URL
-ESI_SCOPE
-JWT_SECRET
-isDev=true|false
-```
-
----
-
-## 참고
-- `/auth/me`는 다음 규칙으로 프로필 이미지 URL을 생성합니다:  
-  `https://images.evetech.net/characters/{characterId}/portrait?size=64|128|256|512`
-- `/auth/*` 경로는 캐시 방지를 권장합니다:  
-  `Cache-Control: no-store`
-- CORS가 필요한 경우 `Access-Control-Allow-Origin`을 **정확한 웹 도메인**으로 설정하고 `credentials: true`를 허용하세요.
