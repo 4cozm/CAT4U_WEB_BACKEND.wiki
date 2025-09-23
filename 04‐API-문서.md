@@ -7,48 +7,106 @@
 4. esi-characters.read_corporation_roles.v1 코퍼레이션 직책 확인
 
 
-# 프론트엔드 아티팩트 최신화 API
 
-## 개요
-프론트엔드가 새로 빌드되면 GitHub Actions에서 백엔드 서버에 요청을 보내  
-최신 아티팩트를 다운로드하고 `/public/frontend`에 배포합니다.
+## 1) `GET /api/esi/login`
+CCP 로그인 페이지로 **302 리디렉션**합니다. 서버 세션에 `state`를 저장합니다.
 
-<details>
-<summary>요청 정보</summary>
+**요청**
+```text
+GET /api/esi/login
+```
 
-- URL: POST /github/downloadLatestArtifact  
-- 예시:  
-  http://<BACKEND_IP>:3000/github/downloadLatestArtifact  
-- Headers:  
-  - x-api-key: GitHub Secrets에 저장한 ARTIFACT_API_KEY  
-  - Content-Type: application/json  
-- Body: 없음  
+**응답**
+```http
+302 Found
+Location: https://login.eveonline.com/v2/oauth/authorize?response_type=code&redirect_uri=...&client_id=...&scope=...&state=...
+```
 
-</details>
+**비고**
+- 세션에 저장된 `state`는 콜백에서 일치 검증에 사용됩니다.
 
-<details>
-<summary>응답</summary>
+---
 
-### 성공
+## 2) `GET /api/esi/callback`
+CCP가 리디렉션하는 콜백 엔드포인트입니다. `code`, `state`를 검증 후 **JWT 발급 → httpOnly 쿠키(`access_token`) 설정 → 환경별 리디렉션**을 수행합니다.
+
+**요청**
+```text
+GET /api/esi/callback?code=...&state=...
+```
+
+**성공 응답**
+```http
+302 Found
+# 개발
+Location: http://127.0.0.1:3000/
+# 운영
+Location: https://web.cat4u.store
+Set-Cookie: access_token=<JWT>; HttpOnly; Secure; SameSite=None; Path=/
+```
+
+**실패 응답**
+```http
+400 Bad Request  # code 없음 / state 없음 / 세션 state 없음
+403 Forbidden    # state 불일치
+500 Internal Server Error  # 서버 오류(토큰 교환/발급 실패 등)
+```
+
+**예시**
+```http
+GET /api/esi/callback?code=abc...&state=uuid...
+302 Location: https://web.cat4u.store
+Set-Cookie: access_token=eyJ...; HttpOnly; Secure; SameSite=None; Path=/
+```
+
+---
+
+## 3) `GET /auth/me`
+인증 미들웨어를 통과한 요청에 대해 **사용자 기본 정보 + 프로필 이미지 URL**을 반환합니다. (외부 ESI 호출 없이 `characterId`로 직접 URL 생성)
+
+**요청**
+```http
+GET /auth/me
+Cookie: access_token=<JWT>   # 브라우저는 httpOnly 쿠키이므로 JS에서 접근 불가
+```
+
+**성공 응답 (200)**
+```json
 {
-  "message": "아티팩트 다운로드 및 배포 완료",
-  "deployedVersion": "frontend-export-20250803143751"
+  "ok": true,
+  "id": 2117712894,
+  "name": "<nickName>",
+  "portrait": "https://images.evetech.net/characters/2117712894/portrait?size=128"
 }
+```
 
-### 실패
-- 403: 인증 실패  
-- 404: 아티팩트 없음  
-- 500: 다운로드/압축 해제 오류  
+**실패 응답**
+```http
+401 Unauthorized         # JWT 미들웨어 인증 실패(쿠키 없음/만료 등)
+500 Internal Server Error
+```
 
-</details>
+**cURL 예시**
+```bash
+curl -i   -H "Cookie: access_token=<JWT>"   https://api.cat4u.store/auth/me
+```
 
-<details>
-<summary>GitHub Actions 사용 예시</summary>
+---
 
-- name: Trigger Backend Artifact Update  
-  run: |  
-      curl -X POST http://${{ secrets.BACKEND_IP }}:3000/github/downloadLatestArtifact \  
-           -H "x-api-key: ${{ secrets.ARTIFACT_API_KEY }}" \  
-           -H "Content-Type: application/json"  
+## 환경 변수
+```text
+ESI_CLIENT_ID
+ESI_CALLBACK_URL
+ESI_SCOPE
+JWT_SECRET
+isDev=true|false
+```
 
-</details>
+---
+
+## 참고
+- `/auth/me`는 다음 규칙으로 프로필 이미지 URL을 생성합니다:  
+  `https://images.evetech.net/characters/{characterId}/portrait?size=64|128|256|512`
+- `/auth/*` 경로는 캐시 방지를 권장합니다:  
+  `Cache-Control: no-store`
+- CORS가 필요한 경우 `Access-Control-Allow-Origin`을 **정확한 웹 도메인**으로 설정하고 `credentials: true`를 허용하세요.
